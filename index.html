@@ -215,6 +215,9 @@
   .lscolors{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
   .lscolors label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);cursor:pointer}
   .lmbox{max-width:780px}
+  .pmbox{max-width:820px}
+  .pmwrap{margin:12px 16px;overflow:auto;background:#ecf0f0;border-radius:8px;padding:14px;flex:1;max-height:64vh;text-align:center}
+  .pmwrap img{max-width:100%;height:auto;box-shadow:0 4px 18px rgba(0,0,0,.25);border-radius:6px}
   .lmprev{padding:0;background:#ecf0f0;border:0;width:calc(100% - 32px);height:52vh;flex:none}
   .lmbatches{padding:2px 16px 8px;display:grid;gap:6px;max-height:160px;overflow:auto}
   .lmb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
@@ -491,6 +494,8 @@
         <span class="stat">batch size</span><input id="lsBatch" type="number" min="1" max="500" class="lsbatch">
         <span class="note" style="margin:0">recipients go in Bcc, split into emails of this size</span>
         <span class="spacer"></span>
+        <button class="btn" id="lsWa" title="Copy the list as WhatsApp text with flag emojis">Copy for WhatsApp</button>
+        <button class="btn" id="lsPic" title="Make a picture of the list to paste in WhatsApp or save">Picture</button>
         <button class="btn primary" id="lsGen">Generate email</button>
       </div>
     </div>
@@ -502,6 +507,21 @@
 <datalist id="dlQuality"></datalist>
 <datalist id="dlDisplay"></datalist>
 <div class="toast" id="toast">Copied</div>
+
+<div class="modal" id="pmodal">
+  <div class="mbox pmbox">
+    <div class="mhead">
+      <h3>Picture of the list</h3>
+      <button class="mclose" id="pmClose" title="Close">&times;</button>
+    </div>
+    <div class="pmwrap"><img id="pmImg" alt="List picture"></div>
+    <div class="mfoot">
+      <span class="note" style="margin:0;flex:1">Copy it, then press Ctrl+V in a WhatsApp chat (WhatsApp Web or the desktop app). On a phone, save it and send it from the gallery.</span>
+      <button class="btn" id="pmSave">Save picture</button>
+      <button class="btn primary" id="pmCopy">Copy picture</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal" id="lmodal">
   <div class="mbox lmbox">
@@ -1942,6 +1962,134 @@ $("lsFromMan").onclick=()=>{
   lsSave(); renderLsZones();
   flash(added?added+" zone"+(added===1?"":"s")+" added - fill in the rates":"Those zones are already in the list");
 };
+
+// ---------- picture + WhatsApp export of the target / push list ----------
+function lsRowsReady(){ return lsM().rows.filter(r=>(r.zone||"").trim()); }
+const loadImg=src=>new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; });
+
+async function renderListPicture(){
+  const rows=lsRowsReady(), m=lsM();
+  const band=ls.band||BRAND.band, acc=ls.accent||BRAND.accent;
+  const onBand=lum(band)>0.45?BRAND.dark:"#ffffff", subBand=lum(band)>0.45?BRAND.muted:mix(acc,0.55);
+  const accInk=lum(acc)>0.45?BRAND.dark:acc;
+  const FONT='"Segoe UI",Roboto,Arial,Helvetica,sans-serif';
+  const S=2, W=760, P=28;                          // drawn at 2x so it stays sharp on phones
+  const cols=[{k:"zone",t:"DESTINATION"},{k:"rate",t:lsMode==="target"?"TARGET RATE":"RATE",right:true}];
+  [["quality","QUALITY"],["display","DISPLAY"],["remark","REMARKS"]].forEach(([k,t])=>{ if(rows.some(r=>(r[k]||"").trim())) cols.push({k,t}); });
+
+  // measure columns
+  const c0=document.createElement("canvas").getContext("2d");
+  const wText=(t,f)=>{ c0.font=f; return c0.measureText(t).width; };
+  const fHead="bold 11px "+FONT, fCell="15px "+FONT, fRate="bold 15px "+FONT, fSmall="13px "+FONT;
+  const GAP=18, FLAG=34;
+  cols.forEach(c=>{
+    if(c.k==="zone") return;
+    const f=c.k==="rate"?fRate:fSmall;
+    c.w=Math.min(c.k==="remark"?170:150, Math.max(wText(c.t,fHead)+4, ...rows.map(r=>wText((r[c.k]||"").trim()||"–",f))));
+  });
+  const fixed=cols.filter(c=>c.k!=="zone").reduce((a,c)=>a+c.w+GAP,0);
+  cols[0].w=W-2*P-24-fixed;                         // the zone column takes the rest
+  const fit=(t,f,w)=>{ c0.font=f; if(c0.measureText(t).width<=w) return t; while(t.length>1&&c0.measureText(t+"…").width>w) t=t.slice(0,-1); return t+"…"; };
+
+  // images
+  const flags={};
+  await Promise.all([...new Set(rows.map(r=>flagFor(r.zone)).filter(Boolean))].map(async c=>{ flags[c]=await loadImg(flagSrc(c)); }));
+  const logo=ls.logo?await loadImg(ls.logo):null;
+  let lh=0, lw=0;
+  if(logo){ lh=Math.min(70,ls.logoH||70); lw=(ls.logoW||1)*lh/(ls.logoH||1); if(lw>200){ lh=lh*200/lw; lw=200; } }
+
+  const BAND=Math.max(112, logo?lh+44:0), HEAD=40, ROW=46, FOOT=54;
+  const H=BAND+4+P+HEAD+rows.length*ROW+20+FOOT;
+  const cv=document.createElement("canvas"); cv.width=W*S; cv.height=H*S;
+  const x=cv.getContext("2d"); x.scale(S,S); x.textBaseline="middle";
+
+  x.fillStyle="#ffffff"; x.fillRect(0,0,W,H);
+  // heading band
+  x.fillStyle=band; x.fillRect(0,0,W,BAND);
+  x.fillStyle=acc; x.fillRect(0,BAND,W,4);
+  x.fillStyle=onBand; x.font="bold 30px "+FONT; x.fillText(fit(fillTokens(m.head),x.font,W-2*P-(logo?lw+24:0)),P,BAND/2-12);
+  x.fillStyle=subBand; x.font="14px "+FONT; x.fillText(monthLabel()+"  ·  rates in USD per minute",P,BAND/2+20);
+  if(logo){
+    const lx=W-P-lw, ly=(BAND-lh)/2;
+    if(!ls.logoLight && lum(band)<0.45){ x.fillStyle="#ffffff"; x.beginPath(); x.roundRect(lx-10,ly-8,lw+20,lh+16,8); x.fill(); }
+    x.drawImage(logo,lx,ly,lw,lh);
+  }
+  // table header
+  let y=BAND+4+P;
+  x.fillStyle=BRAND.bg; x.fillRect(P,y,W-2*P,HEAD);
+  x.fillStyle=acc; x.fillRect(P,y+HEAD-2,W-2*P,2);
+  let cx=P+12; x.font=fHead; x.fillStyle=accInk;
+  cols.forEach(c=>{ c.x=cx; x.textAlign=c.right?"right":"left"; x.fillText(c.t,c.right?cx+c.w:cx,y+HEAD/2); cx+=c.w+GAP; });
+  x.textAlign="left"; y+=HEAD;
+  // rows
+  rows.forEach(r=>{
+    const mid=y+ROW/2, code=flagFor(r.zone);
+    let zx=cols[0].x;
+    if(code&&flags[code]){ x.drawImage(flags[code],zx,mid-9,24,18); x.strokeStyle=BRAND.line; x.lineWidth=1; x.strokeRect(zx+.5,mid-8.5,23,17); }
+    x.fillStyle=BRAND.dark; x.font=fCell; x.fillText(fit(r.zone.trim(),fCell,cols[0].w-FLAG),zx+FLAG,mid);
+    cols.slice(1).forEach(c=>{
+      const v=(r[c.k]||"").trim()||(c.k==="rate"?"–":"");
+      if(c.k==="rate"){ x.font=fRate; x.fillStyle=accInk; x.textAlign="right"; x.fillText(v,c.x+c.w,mid); x.textAlign="left"; }
+      else { x.font=fSmall; x.fillStyle=BRAND.text; x.fillText(fit(v,fSmall,c.w),c.x,mid); }
+    });
+    x.fillStyle=BRAND.line; x.fillRect(P,y+ROW-1,W-2*P,1);
+    y+=ROW;
+  });
+  // footer
+  const fy=H-FOOT;
+  x.fillStyle=BRAND.bg; x.fillRect(0,fy,W,FOOT);
+  x.fillStyle=BRAND.muted; x.font="12px "+FONT;
+  x.fillText("All rates are in USD per minute and subject to change.",P,fy+FOOT/2);
+  return cv;
+}
+const canvasBlob=cv=>new Promise(r=>cv.toBlob(r,"image/png"));
+let picBlob=null;
+async function openPicture(){
+  if(!lsRowsReady().length){ alert("Add at least one zone first."); return; }
+  const cv=await renderListPicture();
+  picBlob=await canvasBlob(cv);
+  $("pmImg").src=URL.createObjectURL(picBlob);
+  $("pmodal").classList.add("open");
+}
+async function copyPicture(){
+  if(!picBlob) return;
+  try{
+    await navigator.clipboard.write([new ClipboardItem({"image/png":picBlob})]);
+    flash("Picture copied - paste it in WhatsApp with Ctrl+V");
+  }catch(e){
+    savePicture();
+    flash("Copying pictures is blocked here, so it was saved instead");
+  }
+}
+function savePicture(){
+  if(!picBlob) return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(picBlob);
+  a.download=(fillTokens(lsM().subject)||"list").replace(/[\\/:*?"<>|]+/g,"_")+".png";
+  a.click();
+}
+// WhatsApp text: *bold*, _italic_ and flag emojis (WhatsApp shows them on phones and on the desktop app)
+const flagEmoji=c=>/^[a-z]{2}$/.test(c)?String.fromCodePoint(...c.toUpperCase().split("").map(ch=>0x1F1E6+ch.charCodeAt(0)-65)):"";
+function whatsappText(){
+  const m=lsM(), rows=lsRowsReady();
+  const lines=["*"+fillTokens(m.head)+"*","_"+monthLabel()+" · rates in USD per minute_",""];
+  rows.forEach(r=>{
+    const f=flagEmoji(flagFor(r.zone)), rate=(r.rate||"").trim();
+    const extra=["quality","display","remark"].map(k=>(r[k]||"").trim()).filter(Boolean).join(" · ");
+    lines.push((f?f+" ":"▫️ ")+r.zone.trim()+(rate?" — *"+rate+"*":"")+(extra?" ("+extra+")":""));
+  });
+  if(m.close.trim()) lines.push("",m.close.trim());
+  return lines.join("\n");
+}
+$("lsPic").onclick=openPicture;
+$("lsWa").onclick=()=>{
+  if(!lsRowsReady().length){ alert("Add at least one zone first."); return; }
+  copyText(whatsappText()); flash("Copied - paste it in WhatsApp");
+};
+$("pmCopy").onclick=copyPicture;
+$("pmSave").onclick=savePicture;
+$("pmClose").onclick=()=>$("pmodal").classList.remove("open");
+$("pmodal").onclick=e=>{ if(e.target===$("pmodal")) $("pmodal").classList.remove("open"); };
 </script>
 </body>
 </html>
