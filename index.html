@@ -94,6 +94,13 @@
   .mselmenu label:hover{background:var(--tint)}
   .mselmenu label.msep{border-top:1px solid var(--line);border-radius:0 0 5px 5px;margin-top:4px;padding-top:9px}
   .mselmenu input{accent-color:var(--amber);cursor:pointer;margin:0}
+  .mselmenu{min-width:280px;max-height:420px;overflow-y:auto}
+  .mselmenu label .anix{margin-left:auto;background:none;border:none;color:var(--dim);cursor:pointer;font-size:14px;padding:0 2px}
+  .mselmenu label .anix:hover{color:var(--red)}
+  .aniadd{display:flex;gap:6px;padding:8px 4px 4px;border-top:1px solid var(--line);margin-top:4px}
+  .aniadd input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 8px;font-size:12px;cursor:text}
+  .aniadd input:focus{outline:none;border-color:var(--amber)}
+  .aniadd button{background:var(--amber);color:var(--on-accent);border:none;border-radius:6px;padding:0 10px;font-weight:700;font-size:12px;cursor:pointer}
   .testbar .tsep{width:1px;height:22px;background:var(--line);margin:0 4px}
   /* views */
   header{align-items:center;flex-wrap:wrap}
@@ -313,13 +320,9 @@
         <div class="msel" id="aniSel">
           <button type="button" class="mselbtn" id="aniBtn" aria-haspopup="true" aria-expanded="false"><span id="aniSummary">EU</span><i>&#9662;</i></button>
           <div class="mselmenu" id="aniMenu" hidden>
-            <label><input type="checkbox" class="ani" value="EU" checked> EU</label>
-            <label><input type="checkbox" class="ani" value="Local"> Local</label>
-            <label><input type="checkbox" class="ani" value="Non Local"> Non Local</label>
-            <label><input type="checkbox" class="ani" value="US"> US</label>
-            <label><input type="checkbox" class="ani" value="US Toll Free"> US Toll Free</label>
-            <label><input type="checkbox" class="ani" value="China"> China</label>
+            <div id="aniOpts"></div>
             <label class="msep"><input type="checkbox" id="aniSpecific"> Specific (number or note)</label>
+            <div class="aniadd"><input id="aniNew" placeholder="add an ANI option, e.g. Same as Nettalk traffic"><button id="aniNewBtn">Add</button></div>
           </div>
         </div>
         <input id="aniValue" placeholder="number or note; commas separate several" style="display:none">
@@ -399,7 +402,7 @@
       <div id="manTestSlot"></div>
       <div class="tblwrap">
         <table class="mantbl">
-          <thead><tr><th style="width:46%">Supplier trunk</th><th>Zone</th><th style="width:110px">Rate</th><th style="width:76px"></th></tr></thead>
+          <thead><tr><th style="width:33%">Supplier trunk</th><th>Zone</th><th style="width:96px">Rate</th><th style="width:22%" title="Leave empty to use the Test ANI chosen above">ANI <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></th><th style="width:72px"></th></tr></thead>
           <tbody id="manBody"></tbody>
         </table>
       </div>
@@ -525,6 +528,7 @@
 
 <datalist id="dlTrunks"></datalist>
 <datalist id="dlZones"></datalist>
+<datalist id="dlAni"></datalist>
 <datalist id="dlQuality"></datalist>
 <datalist id="dlDisplay"></datalist>
 <div class="toast" id="toast">Copied</div>
@@ -1108,7 +1112,7 @@ function markUnknown(inp){
 }
 function manualValidRows(){
   return manRows.filter(r=>(r.trunk||"").trim()&&(r.zone||"").trim())
-    .map(r=>({zone:r.zone.trim(), plan:r.trunk.trim(), rate:(r.rate||"").trim()||"-"}));
+    .map(r=>({zone:r.zone.trim(), plan:r.trunk.trim(), rate:(r.rate||"").trim()||"-", ani:(r.ani||"").trim()}));
 }
 function updateManCount(){
   $("manCount").textContent=manualValidRows().length;
@@ -1116,19 +1120,21 @@ function updateManCount(){
 }
 function renderMan(focus){
   if(!manRows.length){
-    $("manBody").innerHTML='<tr><td colspan="4"><div class="empty">No routes yet. Click &ldquo;+ Add route&rdquo; to start.</div></td></tr>';
+    $("manBody").innerHTML='<tr><td colspan="5"><div class="empty">No routes yet. Click &ldquo;+ Add route&rdquo; to start.</div></td></tr>';
   }else{
     $("manBody").innerHTML=manRows.map((r,i)=>'<tr data-i="'+i+'">'
       +'<td><div class="cell"><input list="dlTrunks" data-f="trunk" value="'+esc(r.trunk||"")+'" placeholder="search trunk&hellip;" autocomplete="off"><button class="save" data-k="trunks" hidden title="Save this trunk to your list">+ save</button></div></td>'
       +'<td><div class="cell"><input list="dlZones" data-f="zone" value="'+esc(r.zone||"")+'" placeholder="search zone&hellip;" autocomplete="off"><button class="save" data-k="zones" hidden title="Save this zone to your list">+ save</button></div></td>'
       +'<td><input data-f="rate" inputmode="decimal" value="'+esc(r.rate||"")+'" placeholder="0.0000"></td>'
+      +'<td><input list="dlAni" data-f="ani" value="'+esc(r.ani||"")+'" placeholder="as above" autocomplete="off"></td>'
       +'<td class="act"><button class="dup" title="Copy row (same trunk, new zone)">&#x2398;</button><button class="del" title="Remove route">&times;</button></td></tr>').join("");
     $("manBody").querySelectorAll("tr").forEach(tr=>{
       const i=+tr.dataset.i;
       tr.querySelectorAll("input").forEach(inp=>{
         markUnknown(inp);
         inp.oninput=()=>{ manRows[i][inp.dataset.f]=inp.value; markUnknown(inp); saveManRows(); updateManCount(); };
-        inp.onkeydown=e=>{ if(e.key==="Enter"&&inp.dataset.f==="rate"&&i===manRows.length-1){ e.preventDefault(); addManRow(); } };
+        inp.onkeydown=e=>{ if(e.key==="Enter"&&inp.dataset.f==="ani"&&i===manRows.length-1){ e.preventDefault(); addManRow(); } };
+        if(inp.dataset.f==="ani") inp.onchange=()=>{ const v=inp.value.trim(); if(v&&aniAddOpt(v,true)) flash('"'+v+'" saved as an ANI option'); };
       });
       tr.querySelectorAll(".save").forEach(b=>b.onclick=()=>{
         const inp=b.parentElement.querySelector("input");
@@ -1138,7 +1144,7 @@ function renderMan(focus){
         }
       });
       tr.querySelector(".dup").onclick=()=>{
-        manRows.splice(i+1,0,{trunk:manRows[i].trunk||"",zone:"",rate:""});
+        manRows.splice(i+1,0,{trunk:manRows[i].trunk||"",zone:"",rate:"",ani:manRows[i].ani||""});
         saveManRows(); renderMan({row:i+1,f:"zone"});
       };
       tr.querySelector(".del").onclick=()=>{
@@ -1275,9 +1281,40 @@ loadRefs();
 renderRefs();
 renderMan();
 
+// ---------- ANI options (standard ones + your own, saved) ----------
+const ANI_STD=["EU ANI","Local ANI","Non Local ANI","US ANI","US Toll Free ANI","China ANI"];
+let aniCustom=[];
+try{ aniCustom=JSON.parse(localStorage.getItem("lcr_ani_opts")||"[]").filter(x=>typeof x==="string"); }catch(e){}
+const aniAll=()=>[...ANI_STD,...aniCustom];
+function aniSaveOpts(){ try{ localStorage.setItem("lcr_ani_opts",JSON.stringify(aniCustom)); }catch(e){} }
+function aniAddOpt(v,quiet){
+  v=String(v||"").trim().replace(/\s+/g," ");
+  if(!v) return false;
+  if(aniAll().some(x=>x.toLowerCase()===v.toLowerCase())){ if(!quiet) flash('"'+v+'" is already an option'); return false; }
+  aniCustom.push(v); aniSaveOpts(); renderAniOpts();
+  if(!quiet) flash('"'+v+'" added to the ANI options');
+  return true;
+}
+function renderAniOpts(){
+  const on=new Set([...document.querySelectorAll(".ani")].filter(c=>c.checked).map(c=>c.value));
+  if(!document.querySelector(".ani")) on.add("EU ANI");                       // first load: EU ticked as before
+  $("aniOpts").innerHTML=aniAll().map(v=>{
+    const custom=!ANI_STD.includes(v);
+    return '<label><input type="checkbox" class="ani" value="'+esc(v)+'"'+(on.has(v)?' checked':'')+'> '+esc(custom?v:v.replace(/ ANI$/,""))
+      +(custom?'<button class="anix" data-v="'+esc(v)+'" title="Remove this option">&times;</button>':'')+'</label>';
+  }).join("");
+  $("aniOpts").querySelectorAll(".ani").forEach(c=>c.onchange=aniSummary);
+  $("aniOpts").querySelectorAll(".anix").forEach(b=>b.onclick=e=>{
+    e.preventDefault(); e.stopPropagation();
+    aniCustom=aniCustom.filter(x=>x!==b.dataset.v); aniSaveOpts(); renderAniOpts();
+  });
+  $("dlAni").innerHTML=aniAll().map(v=>'<option value="'+esc(v)+'">').join("");
+  if(typeof aniSummary==="function" && $("aniSummary")) aniSummary();
+}
+
 // ---------- test request email ----------
 function aniList(){
-  const list=[...document.querySelectorAll(".ani")].filter(c=>c.checked).map(c=>c.value+" ANI");
+  const list=[...document.querySelectorAll(".ani")].filter(c=>c.checked).map(c=>c.value);
   if($("aniSpecific").checked){
     $("aniValue").value.split(/[,;\n]+/).map(s=>s.trim().replace(/\s+/g," ")).filter(Boolean).forEach(a=>list.push(a));
   }
@@ -1306,6 +1343,9 @@ function destLabel(rows){
 function buildTestEmail(rows){
   if(!rows) rows=selRows();
   const ani=aniText();
+  // per-route ANI (manual test request): routes without one use the ANI chosen in the test bar
+  const perRoute=rows.some(r=>r.ani);
+  if(perRoute) rows=rows.map(r=>({...r, ani:r.ani||ani||"-"}));
   const tests=[];
   if($("tQuality").checked) tests.push(["a quality test","Quality"]);
   if($("tCli").checked)     tests.push(["a CLI display test","CLI"]);
@@ -1314,30 +1354,33 @@ function buildTestEmail(rows){
   const what = phr.length<=1 ? (phr[0]||"") : phr.slice(0,-1).join(", ")+" and "+phr[phr.length-1];
   const tag  = tests.map(t=>t[1]).join(" + ");
   const dest=destLabel(rows);
-  const subj="Test request ("+tag+") - "+dest+" - "+aniList().join(" / ");
+  const anis=perRoute?[...new Set(rows.map(r=>r.ani))]:aniList();
+  const subj="Test request ("+tag+") - "+dest+" - "+(anis.length>3?"various ANI":anis.join(" / "));
   const th='style="border:1px solid #9aa4b1;padding:6px 12px;background:#e8edf3;text-align:left;font-family:Arial,sans-serif;font-size:13px"';
   const td='style="border:1px solid #9aa4b1;padding:6px 12px;font-family:Arial,sans-serif;font-size:13px"';
   const html=
     '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222">'
     +'<p>Dear Testing Team,</p>'
-    +'<p>Please run '+what+' on the below routes using <b>'+esc(ani)+'</b>:</p>'
+    +(perRoute?'<p>Please run '+what+' on the below routes, using the ANI mentioned for each route:</p>'
+              :'<p>Please run '+what+' on the below routes using <b>'+esc(ani)+'</b>:</p>')
     +'<table style="border-collapse:collapse;margin:10px 0">'
-    +'<tr><th '+th+'>Zone</th><th '+th+'>Interconnect</th><th '+th+'>Rate</th></tr>'
-    +rows.map(r=>'<tr><td '+td+'>'+esc(r.zone)+'</td><td '+td+'>'+esc(r.plan)+'</td><td '+td+'>'+esc(r.rate)+'</td></tr>').join("")
+    +'<tr><th '+th+'>Zone</th><th '+th+'>Interconnect</th><th '+th+'>Rate</th>'+(perRoute?'<th '+th+'>ANI</th>':'')+'</tr>'
+    +rows.map(r=>'<tr><td '+td+'>'+esc(r.zone)+'</td><td '+td+'>'+esc(r.plan)+'</td><td '+td+'>'+esc(r.rate)+'</td>'+(perRoute?'<td '+td+'><b>'+esc(r.ani)+'</b></td>':'')+'</tr>').join("")
     +'</table>'
     +'<p>Thank you.</p></div>';
   // plain-text version (aligned columns) for mailto / plain clipboard
   const w1=Math.max(4,...rows.map(r=>r.zone.length)), w2=Math.max(12,...rows.map(r=>r.plan.length));
-  const line=(a,b,c)=>a.padEnd(w1)+"  |  "+b.padEnd(w2)+"  |  "+c;
-  const text="Dear Testing Team,\n\nPlease run "+what+" on the below routes using "+ani+":\n\n"
-    +line("Zone","Interconnect","Rate")+"\n"+"-".repeat(w1+w2+16)+"\n"
-    +rows.map(r=>line(r.zone,r.plan,r.rate)).join("\n")
+  const w3=Math.max(4,...rows.map(r=>String(r.rate).length));
+  const line=(a,b,c,d)=>a.padEnd(w1)+"  |  "+b.padEnd(w2)+"  |  "+(perRoute?String(c).padEnd(w3)+"  |  "+d:c);
+  const text="Dear Testing Team,\n\nPlease run "+what+" on the below routes"+(perRoute?", using the ANI mentioned for each route":" using "+ani)+":\n\n"
+    +line("Zone","Interconnect","Rate","ANI")+"\n"+"-".repeat(w1+w2+16+(perRoute?w3+20:0))+"\n"
+    +rows.map(r=>line(r.zone,r.plan,r.rate,r.ani)).join("\n")
     +"\n\nThank you.";
   return {subj,html,text};
 }
 let currentEmail=null;
 function aniSummary(){
-  const picked=[...document.querySelectorAll(".ani")].filter(c=>c.checked).map(c=>c.value);
+  const picked=[...document.querySelectorAll(".ani")].filter(c=>c.checked).map(c=>c.value.replace(/ ANI$/,""));
   if($("aniSpecific").checked) picked.push("Specific");
   $("aniSummary").textContent=picked.length?picked.join(", "):"Select ANI";
   $("aniBtn").classList.toggle("none",!picked.length);
@@ -1351,7 +1394,9 @@ $("aniBtn").onclick=e=>{ e.stopPropagation(); aniMenu($("aniMenu").hidden); };
 $("aniMenu").onclick=e=>e.stopPropagation();
 document.addEventListener("click",()=>aniMenu(false));
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") aniMenu(false); });
-document.querySelectorAll(".ani").forEach(c=>c.onchange=aniSummary);
+renderAniOpts();
+$("aniNewBtn").onclick=()=>{ if(aniAddOpt($("aniNew").value)) $("aniNew").value=""; };
+$("aniNew").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $("aniNewBtn").click(); } };
 $("aniSpecific").onchange=()=>{
   const sp=$("aniSpecific").checked;
   $("aniValue").style.display=sp?"":"none";
@@ -1368,7 +1413,9 @@ $("testBtn").onclick=()=>{
   if($("aniSpecific").checked && !$("aniValue").value.trim()){
     alert("Please type the specific ANI or note to use."); $("aniValue").focus(); return;
   }
-  if(!aniList().length){ alert("Please select at least one ANI."); return; }
+  if(!aniList().length && rows.some(r=>!r.ani)){
+    alert(rows.some(r=>r.ani)?"Some routes have no ANI of their own. Pick a Test ANI for them, or fill the ANI column.":"Please select at least one ANI."); return;
+  }
   if(!$("tQuality").checked && !$("tCli").checked && !$("tRtp").checked){ alert("Please select at least one test type (Quality, CLI or RTP)."); return; }
   currentEmail=buildTestEmail(rows);
   $("mSubj").value=currentEmail.subj;
