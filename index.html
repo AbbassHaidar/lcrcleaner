@@ -21,6 +21,7 @@
   header .sub{color:var(--dim);font-size:12.5px}
   .grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px}
   .grid>*{min-width:0}
+  .grid.one{grid-template-columns:minmax(0,1fr)}
   .drop{display:block}
   .bar{row-gap:8px}
   @media(max-width:860px){.grid{grid-template-columns:1fr}}
@@ -103,7 +104,18 @@
   .aniadd button{background:var(--amber);color:var(--on-accent);border:none;border-radius:6px;padding:0 10px;font-weight:700;font-size:12px;cursor:pointer}
   .testbar .tsep{width:1px;height:22px;background:var(--line);margin:0 4px}
   /* views */
-  header{align-items:center;flex-wrap:wrap}
+  html{scrollbar-gutter:stable}
+  header{align-items:center;flex-wrap:nowrap;gap:12px}
+  header h1{white-space:nowrap}
+  header .sub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .views{flex:none}
+  .vtab{font-weight:600;white-space:nowrap}
+  .vtab.on{font-weight:600}
+  .hicon{flex:none;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--dim);cursor:pointer}
+  .hicon:hover{border-color:var(--amber);color:var(--amber)}
+  .tdot{width:16px;height:16px;border-radius:50%;border:2px solid var(--amber);background:linear-gradient(90deg,var(--bg) 50%,var(--ink) 50%)}
+  @media(max-width:1080px){ header .sub{display:none} }
+  @media(max-width:760px){ header{flex-wrap:wrap} .views{order:5;width:100%;overflow-x:auto} }
   .views{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px}
   .vtab{background:none;border:none;color:var(--dim);padding:7px 14px;border-radius:6px;font-size:12.5px;cursor:pointer}
   .vtab.on{background:var(--amber);color:var(--on-accent);font-weight:700}
@@ -232,6 +244,13 @@
   .lscolors{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
   .lscolors label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);cursor:pointer}
   .lmbox{max-width:780px}
+  .smbox{max-width:880px}
+  .smbody{padding:16px;overflow-y:auto}
+  .smbody h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-weight:600}
+  .smhint{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
+  .smgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .smgrid .ref{margin-bottom:6px}
+  @media(max-width:760px){ .smgrid{grid-template-columns:1fr} }
   .pmbox{max-width:820px}
   .pmwrap{margin:12px 16px;overflow:auto;background:#ecf0f0;border-radius:8px;padding:14px;flex:1;max-height:64vh;text-align:center}
   .pmmsg{margin:0 16px 4px;padding:10px 12px;border:1px solid var(--amber-dim);background:var(--tint);border-radius:8px;font-size:12.5px;line-height:1.5;color:var(--ink)}
@@ -253,17 +272,16 @@
     <h1>Voice <span>CRM</span></h1>
     <div class="sub">LCR cleaning &middot; test requests &middot; target &amp; push lists &middot; rate sheets</div>
     <span class="spacer"></span>
-    <nav class="themes" aria-label="Theme">
-      <button data-t="dark" title="Dark theme"><i style="background:#0e141c"></i>Dark</button>
-      <button data-t="light" title="Light theme"><i style="background:#ffffff"></i>Light</button>
-      <button data-t="blue" title="Blue theme"><i style="background:#0f3a85"></i>Blue</button>
-    </nav>
     <nav class="views">
       <button class="vtab on" id="vLcr">LCR cleaner</button>
       <button class="vtab" id="vMan">Manual test request</button>
       <button class="vtab" id="vList">Target / Push lists</button>
       <button class="vtab" id="vRates">Rate sheets</button>
     </nav>
+    <button class="hicon" id="themeBtn" title="Change theme"><span class="tdot" id="themeDot"></span></button>
+    <button class="hicon" id="settingsBtn" title="Settings: trunks, zones, full package">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </header>
 
   <div class="grid" id="viewLcr">
@@ -347,53 +365,7 @@
   </div>
 
   <!-- ===== Manual test request view ===== -->
-  <div class="grid" id="viewMan" hidden>
-    <div class="panel">
-      <h2>Reference lists</h2>
-      <div class="ref">
-        <div class="refhead"><b>Supplier trunks</b><span class="refcount" id="refTrunkCount">none</span></div>
-        <div class="refmeta" id="refTrunkMeta">Upload a CSV, TXT or Excel file with your trunk names.</div>
-        <div class="addrow refadd">
-          <input id="refTrunkAdd" placeholder="new trunk name">
-          <button id="refTrunkAddBtn">Add</button>
-        </div>
-        <div class="reflist" id="refTrunkList" hidden></div>
-        <div class="refbtns">
-          <button class="btn" id="refTrunkUp">Upload</button>
-          <button class="btn" id="refTrunkShow">Show list</button>
-          <button class="btn" id="refTrunkExp">Export</button>
-          <button class="btn" id="refTrunkClr">Clear</button>
-          <input type="file" id="refTrunkFile" accept=".csv,.txt,.xlsx,.xls" hidden>
-        </div>
-      </div>
-      <div class="ref">
-        <div class="refhead"><b>Master code list</b><span class="refcount" id="refZoneCount">none</span></div>
-        <div class="refmeta" id="refZoneMeta">Upload the master code list; the zone names are kept.</div>
-        <div class="addrow refadd">
-          <input id="refZoneAdd" placeholder="new zone name">
-          <button id="refZoneAddBtn">Add</button>
-        </div>
-        <div class="reflist" id="refZoneList" hidden></div>
-        <div class="refbtns">
-          <button class="btn" id="refZoneUp">Upload</button>
-          <button class="btn" id="refZoneShow">Show list</button>
-          <button class="btn" id="refZoneExp">Export</button>
-          <button class="btn" id="refZoneClr">Clear</button>
-          <input type="file" id="refZoneFile" accept=".csv,.txt,.xlsx,.xls" hidden>
-        </div>
-      </div>
-      <div class="ref team">
-        <div class="refhead"><b>Team package</b></div>
-        <div class="refmeta">One file with the trunk list, zone list and LCR exceptions. Export it and share it with the team; each person imports it once to get the same setup.</div>
-        <div class="refbtns">
-          <button class="btn primary" id="teamExp">Export package</button>
-          <button class="btn" id="teamImp">Import package</button>
-          <input type="file" id="teamFile" accept=".json" hidden>
-        </div>
-      </div>
-      <div class="note" id="refNote">Lists are saved in this browser. Uploading a new file replaces the file&rsquo;s names but keeps the ones you added by hand. While you type in the add box, the list below filters to show matches.</div>
-    </div>
-
+  <div class="grid one" id="viewMan" hidden>
     <div class="panel">
       <h2>Routes to test</h2>
       <div class="bar">
@@ -540,6 +512,66 @@
 <datalist id="dlQuality"></datalist>
 <datalist id="dlDisplay"></datalist>
 <div class="toast" id="toast">Copied</div>
+
+
+<div class="modal" id="smodal">
+  <div class="mbox smbox">
+    <div class="mhead">
+      <h3>Settings</h3>
+      <button class="mclose" id="smClose" title="Close">&times;</button>
+    </div>
+    <div class="smbody">
+      <h2>Reference lists <span class="smhint">used by the Manual test request and the Target / Push lists</span></h2>
+      <div class="smgrid">
+      <div class="ref">
+        <div class="refhead"><b>Supplier trunks</b><span class="refcount" id="refTrunkCount">none</span></div>
+        <div class="refmeta" id="refTrunkMeta">Upload a CSV, TXT or Excel file with your trunk names.</div>
+        <div class="addrow refadd">
+          <input id="refTrunkAdd" placeholder="new trunk name">
+          <button id="refTrunkAddBtn">Add</button>
+        </div>
+        <div class="reflist" id="refTrunkList" hidden></div>
+        <div class="refbtns">
+          <button class="btn" id="refTrunkUp">Upload</button>
+          <button class="btn" id="refTrunkShow">Show list</button>
+          <button class="btn" id="refTrunkExp">Export</button>
+          <button class="btn" id="refTrunkClr">Clear</button>
+          <input type="file" id="refTrunkFile" accept=".csv,.txt,.xlsx,.xls" hidden>
+        </div>
+      </div>
+      <div class="ref">
+        <div class="refhead"><b>Zone list</b><span class="refcount" id="refZoneCount">none</span></div>
+        <div class="refmeta" id="refZoneMeta">Zone names for test requests and target / push lists. Upload a master code list (the zone names are kept) or add them one by one.</div>
+        <div class="addrow refadd">
+          <input id="refZoneAdd" placeholder="new zone name">
+          <button id="refZoneAddBtn">Add</button>
+        </div>
+        <div class="reflist" id="refZoneList" hidden></div>
+        <div class="refbtns">
+          <button class="btn" id="refZoneUp">Upload</button>
+          <button class="btn" id="refZoneShow">Show list</button>
+          <button class="btn" id="refZoneExp">Export</button>
+          <button class="btn" id="refZoneClr">Clear</button>
+          <input type="file" id="refZoneFile" accept=".csv,.txt,.xlsx,.xls" hidden>
+        </div>
+      </div>
+      </div>
+      <div class="note" id="refNote" style="margin:0 0 18px">Saved in this browser. Uploading a new file replaces the file&rsquo;s names but keeps the ones you added by hand. While you type in an add box, the list filters to show matches. The Rate sheets master code list is managed in its own &#9881; inside the Rate sheets tab.</div>
+
+      <h2>Full package <span class="smhint">everything in one file, for a backup or a new team member</span></h2>
+      <div class="ref team">
+        <div class="refmeta" style="margin-top:0">Includes: supplier trunks and zone list &middot; LCR exceptions &middot; ANI, quality and display options &middot; target / push list texts, logo, colours and signature &middot; Rate sheets master code list, export template and period exceptions. <b>Email addresses are never included</b>; each person pastes their own supplier and customer lists.</div>
+        <label class="toggle" style="margin:10px 0 12px;padding:0;border:0"><input type="checkbox" id="pkgDrafts"> Also include my work in progress (rate sheet sessions, test request routes, zones in the target / push lists)</label>
+        <div class="refbtns">
+          <button class="btn primary" id="teamExp">Export full package</button>
+          <button class="btn" id="teamImp">Import package</button>
+          <input type="file" id="teamFile" accept=".json" hidden>
+        </div>
+        <div class="refmeta" id="pkgInfo" style="margin:10px 0 0"></div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="modal" id="pmodal">
   <div class="mbox pmbox">
@@ -1104,6 +1136,7 @@ function renderRefs(){
   $("refZoneCount").classList.toggle("ok",!!z);
   $("refZoneMeta").textContent=refMeta("zones")||"Upload the master code list, or add zone names one by one.";
   renderRefList("trunks"); renderRefList("zones");
+  if($("smodal")&&$("smodal").classList.contains("open")&&typeof pkgSummary==="function") pkgSummary();
   $("dlTrunks").innerHTML=refs.trunks.map(v=>'<option value="'+esc(v)+'">').join("");
   $("dlZones").innerHTML=refs.zones.map(v=>'<option value="'+esc(v)+'">').join("");
   trunkSet=new Set(refs.trunks.map(v=>v.toLowerCase()));
@@ -1190,14 +1223,17 @@ function setView(v){
   (v==="man"?$("manTestSlot"):$("lcrTestSlot")).appendChild($("testbar"));
   refreshTestBtn();
 }
+const THEMES=["dark","light","blue"], THEME_NAMES={dark:"Dark",light:"Light",blue:"Blue"};
 function applyTheme(t){
   if(t==="dark") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme",t);
+  if($("themeBtn")){ const nx=THEMES[(THEMES.indexOf(t)+1)%3]; $("themeBtn").title="Theme: "+THEME_NAMES[t]+" \u2014 click for "+THEME_NAMES[nx]; }
   document.querySelectorAll(".themes button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   try{ localStorage.setItem("lcr_theme",t); }catch(e){}
   if(typeof rsTheme==="function") rsTheme();
 }
 document.querySelectorAll(".themes button").forEach(b=>b.onclick=()=>applyTheme(b.dataset.t));
+$("themeBtn").onclick=()=>{ const cur=document.documentElement.getAttribute("data-theme")||"dark"; const nx=THEMES[(THEMES.indexOf(cur)+1)%3]; applyTheme(nx); flash(THEME_NAMES[nx]+" theme"); };
 applyTheme(document.documentElement.getAttribute("data-theme")||"dark");
 $("vLcr").onclick=()=>setView("lcr");
 $("vMan").onclick=()=>setView("man");
@@ -1232,15 +1268,48 @@ function exportList(kind){
   flash(list.length+(kind==="trunks"?" trunks":" zones")+" exported");
 }
 $("refTrunkExp").onclick=()=>exportList("trunks");
+$("settingsBtn").onclick=()=>{ pkgSummary(); $("smodal").classList.add("open"); };
+$("smClose").onclick=()=>$("smodal").classList.remove("open");
+$("smodal").onclick=e=>{ if(e.target===$("smodal")) $("smodal").classList.remove("open"); };
 $("refZoneExp").onclick=()=>exportList("zones");
+// Full package: the saved data of every tab, as stored in this browser
+const PKG_KEYS=["lcr_refs","lcr_exceptions","lcr_lists","lcr_ani_opts","masterData","templateData","templateName","zonePeriods"];
+const PKG_DRAFTS=["sessions","lcr_manual_rows"];
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function pkgCounts(d){
+  const j=k=>{ try{ return JSON.parse(d[k]||"null"); }catch(e){ return null; } };
+  const r=j("lcr_refs")||{}, ex=j("lcr_exceptions")||{}, l=j("lcr_lists")||{}, m=j("masterData")||[], zp=j("zonePeriods")||{}, se=j("sessions")||{};
+  const em=t=>(String(t||"").match(/[A-Z0-9._%+'-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi)||[]).length;
+  return {trunks:(r.trunks||[]).length, zones:(r.zones||[]).length, exc:(ex.sup||[]).length+(ex.plan||[]).length,
+          sup:em(l.sup), cus:em(l.cus), logo:!!l.logo, codes:Array.isArray(m)?m.length:0, periods:Object.keys(zp).length,
+          template:d.templateName||"", sessions:Object.keys(se).length};
+}
+function pkgDescribe(c){
+  return c.trunks+" trunks, "+c.zones+" zones, "+c.exc+" LCR exceptions"
+    +(c.logo?", logo":"")+", "+c.codes.toLocaleString()+" master codes, "+c.periods+" period exceptions"
+    +(c.template?", template "+c.template:"")+(c.sessions?", "+c.sessions+" rate sheet sessions":"");
+}
+function pkgSummary(){
+  if(typeof saveExc==="function") saveExc();          // make sure the current exceptions are stored
+  const d={}; PKG_KEYS.forEach(k=>d[k]=lsGet(k));
+  $("pkgInfo").textContent="Currently saved: "+pkgDescribe(pkgCounts(d))+".";
+}
 $("teamExp").onclick=()=>{
-  const pkg={
-    type:"lcr-cleaner-team", version:1, exported:todayISO(),
-    exceptions:{sup:supExc, plan:planExc, atx:$("atx").checked},
-    trunks:refs.trunks, zones:refs.zones
-  };
-  saveFile("lcr_team_package_"+todayISO()+".json", JSON.stringify(pkg,null,2), "application/json");
-  flash("Team package exported");
+  if(typeof lsSave==="function") lsSave();
+  if(typeof saveExc==="function") saveExc();
+  const drafts=$("pkgDrafts").checked, data={};
+  PKG_KEYS.concat(drafts?PKG_DRAFTS:[]).forEach(k=>{ const v=lsGet(k); if(v!==null) data[k]=v; });
+  if(data.lcr_lists){
+    try{
+      const l=JSON.parse(data.lcr_lists);
+      l.sup=""; l.cus=""; l.to="";                       // no email addresses ever leave in a package
+      ["target","push"].forEach(m=>{ if(l.modes&&l.modes[m]){ l.modes[m].excl=[]; if(!drafts) l.modes[m].rows=[]; } });
+      data.lcr_lists=JSON.stringify(l);
+    }catch(e){ delete data.lcr_lists; }
+  }
+  const pkg={type:"voice-crm-full", version:1, exported:todayISO(), drafts, data};
+  saveFile("voice_crm_package_"+todayISO()+".json", JSON.stringify(pkg), "application/json");
+  flash("Full package exported");
 };
 $("teamImp").onclick=()=>$("teamFile").click();
 $("teamFile").onchange=e=>{
@@ -1248,22 +1317,39 @@ $("teamFile").onchange=e=>{
   const rd=new FileReader();
   rd.onload=()=>{
     let pkg;
-    try{ pkg=JSON.parse(rd.result); }catch(err){ alert("This is not a valid team package file."); return; }
-    if(!pkg||pkg.type!=="lcr-cleaner-team"){ alert("This is not a Voice CRM team package."); return; }
-    const t=(pkg.trunks||[]).length, z=(pkg.zones||[]).length;
-    const ex=pkg.exceptions||{};
-    if(!confirm("Import team package from "+(pkg.exported||"unknown date")+"?\n\n"
-      +t+" trunks, "+z+" zones, "+((ex.sup||[]).length+(ex.plan||[]).length)+" exceptions.\n\n"
-      +"This replaces your current trunk list, zone list and exceptions.")) return;
-    const label="team package "+(pkg.exported||"");
-    refs.trunks=uniqueClean(pkg.trunks||[]); refs.trunkExtra=[]; refs.trunkFile=label; refs.trunkDate=todayISO().split("-").reverse().join("/");
-    refs.zones=uniqueClean(pkg.zones||[]);   refs.zoneExtra=[];  refs.zoneFile=label;  refs.zoneDate=refs.trunkDate;
-    if(Array.isArray(ex.sup))  supExc=ex.sup.map(norm);
-    if(Array.isArray(ex.plan)) planExc=ex.plan.map(norm);
-    if(typeof ex.atx==="boolean") $("atx").checked=ex.atx;
-    saveRefs(); saveExc();
-    renderRefs(); renderMan(); renderChips(); runPipeline();
-    flash("Team package imported");
+    try{ pkg=JSON.parse(rd.result); }catch(err){ alert("This is not a valid package file."); return; }
+    if(pkg&&pkg.type==="voice-crm-full"&&pkg.data&&typeof pkg.data==="object"){
+      const keys=Object.keys(pkg.data).filter(k=>PKG_KEYS.includes(k)||PKG_DRAFTS.includes(k));
+      if(!keys.length){ alert("This package is empty."); return; }
+      if(!confirm("Import the full package from "+(pkg.exported||"unknown date")+"?\n\n"+pkgDescribe(pkgCounts(pkg.data))+".\n\n"
+        +"This REPLACES these lists and settings in this browser (your own email lists are kept). The page reloads afterwards.")) return;
+      if(typeof pkg.data.lcr_lists==="string"){
+        try{
+          const inc=JSON.parse(pkg.data.lcr_lists), cur=JSON.parse(lsGet("lcr_lists")||"{}");
+          inc.sup=cur.sup||""; inc.cus=cur.cus||""; inc.to=cur.to||"";      // keep the emails already in this browser
+          ["target","push"].forEach(m=>{ if(inc.modes&&inc.modes[m]) inc.modes[m].excl=(cur.modes&&cur.modes[m]&&cur.modes[m].excl)||[]; });
+          pkg.data.lcr_lists=JSON.stringify(inc);
+        }catch(e){ delete pkg.data.lcr_lists; }
+      }
+      try{ keys.forEach(k=>{ if(typeof pkg.data[k]==="string") localStorage.setItem(k,pkg.data[k]); }); }
+      catch(err){ alert("Could not save everything in this browser (storage full?)."); return; }
+      location.reload();
+      return;
+    }
+    if(pkg&&pkg.type==="lcr-cleaner-team"){           // older team package: trunks, zones, exceptions
+      const t=(pkg.trunks||[]).length, z=(pkg.zones||[]).length, ex=pkg.exceptions||{};
+      if(!confirm("Import team package from "+(pkg.exported||"unknown date")+"?\n\n"+t+" trunks, "+z+" zones, "+((ex.sup||[]).length+(ex.plan||[]).length)+" exceptions.\n\nThis replaces your current trunk list, zone list and exceptions.")) return;
+      const label="team package "+(pkg.exported||"");
+      refs.trunks=uniqueClean(pkg.trunks||[]); refs.trunkExtra=[]; refs.trunkFile=label; refs.trunkDate=todayISO().split("-").reverse().join("/");
+      refs.zones=uniqueClean(pkg.zones||[]);   refs.zoneExtra=[];  refs.zoneFile=label;  refs.zoneDate=refs.trunkDate;
+      if(Array.isArray(ex.sup))  supExc=ex.sup.map(norm);
+      if(Array.isArray(ex.plan)) planExc=ex.plan.map(norm);
+      if(typeof ex.atx==="boolean") $("atx").checked=ex.atx;
+      saveRefs(); saveExc(); renderRefs(); renderMan(); renderChips(); runPipeline(); pkgSummary();
+      flash("Team package imported");
+      return;
+    }
+    alert("This is not a Voice CRM package.");
   };
   rd.readAsText(f);
 };
@@ -1975,8 +2061,8 @@ renderLs();
 (function(){
   const box=document.createElement("div"); box.className="acbox"; box.hidden=true; document.body.appendChild(box);
   let inp=null, items=[], hi=-1;
-  const EMPTY={dlZones:"No saved zones yet. Upload the master code list or add zones in the Manual test request tab.",
-               dlTrunks:"No saved trunks yet. Upload or add them in the Manual test request tab."};
+  const EMPTY={dlZones:"No saved zones yet. Add them in Settings (the gear at the top right).",
+               dlTrunks:"No saved trunks yet. Add them in Settings (the gear at the top right)."};
   function options(id){
     let o=[...document.querySelectorAll("#"+id+" option")].map(x=>x.value);
     if(id==="dlZones" && typeof rsMasterZones==="function"){   // destinations of the Rate sheets master code list
